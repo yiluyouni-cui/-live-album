@@ -200,7 +200,7 @@ input:focus,select:focus{border-color:var(--accent)}
   }
   function bundleText(photos){
     return '/* 自动生成，请勿手改；修改 config.json 或 data/photos.json 后运行 tools/sync.py */\nwindow.ALBUM_DATA = '
-      +JSON.stringify({config:cfg,photos},null,0)+';\n';
+      +JSON.stringify({config:cfg,photos,updatedAt:nowISO()},null,0)+';\n';
   }
   function photosJsonText(photos){
     return JSON.stringify({updatedAt:nowISO(),photos},null,2)+'\n';

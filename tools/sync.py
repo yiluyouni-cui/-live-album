@@ -60,11 +60,12 @@ def save_json(path, obj):
         f.write("\n")
 
 
-def build_bundle(config, photos):
+def build_bundle(config, photos, updated_at=None):
     with open(BUNDLE, "w", encoding="utf-8") as f:
         f.write("/* 自动生成，请勿手改；修改 config.json 或 data/photos.json 后运行 tools/sync.py */\n")
         f.write("window.ALBUM_DATA = ")
-        json.dump({"config": config, "photos": photos}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"config": config, "photos": photos, "updatedAt": updated_at or now_iso()},
+                  f, ensure_ascii=False, separators=(",", ":"))
         f.write(";\n")
 
 
@@ -215,7 +216,7 @@ def main():
 
     data["updatedAt"] = now_iso()
     save_json(PHOTOS_JSON, data)
-    build_bundle(config, data["photos"])
+    build_bundle(config, data["photos"], data.get("updatedAt"))
     print(f"已生成 data/album-data.js，共 {len(data['photos'])} 张照片")
 
     if args.push:
