@@ -21,7 +21,8 @@
 | `assets/` | 活动 Logo（`logo-red.png`）、海报主视觉（`poster.jpg`） | 换活动时替换 |
 | `tools/sync.py` | 审核合入 + 重建数据包 + 可选自动 push | 命令行运行 |
 | `tools/make_qr.py` | 一键生成投稿码、相册码、现场入口海报 | 命令行运行 |
-| `cloudflare/worker.js` | 来宾公网直传服务（上传页 + 审核台 + KV 暂存 + GitHub 合入） | 部署到 Cloudflare |
+| `tools/upload_server.py` | **会场局域网直传服务**（上传页 + 审核台 + 自动合入，零外网依赖） | 现场电脑运行 |
+| `cloudflare/worker.js` | 公网直传服务（上传页 + 审核台 + KV 暂存 + GitHub 合入）；微信内 `workers.dev` 常超时，仅作备用 | 已部署到 Cloudflare |
 | `cloudflare/wrangler.toml` / `deploy.sh` | Worker 配置与一键部署脚本 | 命令行运行 |
 | `qr-submit.png` 等 | 二维码卡片与现场入口海报（占位版可预览，填链接后重跑替换） | 由 `make_qr.py` 生成 |
 
@@ -141,7 +142,7 @@ python3 tools/sync.py --ingest --csv approved.csv --push -m "来宾投稿审核�
 
 - [ ] 用**微信内置浏览器**打开线上地址，确认页面不被拦截、图片正常加载
 - [ ] 用手机流量 + 会场 Wi-Fi 各测一次，确认 10 秒轮询能刷出新增照片
-- [ ] 点击「我要投稿」，确认公网上传页在微信内可正常打开并成功上传一张测试图
+- [ ] 现场电脑启动局域网直传服务，手机连同一 Wi-Fi 后扫码上传一张测试图并在 `/admin` 审核通过
 - [ ] 用大屏浏览器打开 `?screen=1`，确认 16:9 全屏无裁切、轮播正常
 - [ ] 现场告知来宾照片将用于活动相册公开展示（肖像与隐私提示）
 
@@ -163,9 +164,9 @@ python3 tools/sync.py --ingest --csv approved.csv --push -m "来宾投稿审核�
 - [x] 用正式相册地址生成 `qr-album.png` 与 `现场入口海报.png`（相册码占位提示已消失）
 - [x] 运行 `python3 tools/sync.py --clear-samples` 清空 8 张示例照片（2026-12-27 已完成并上线）
 - [x] 改 `config.json` 中的 `admin.passcode` 管理口令，运行 `python3 tools/sync.py` 重建数据包（2026-12-27 已完成并上线）
-- [x] 部署 Cloudflare Workers 上传页并微信真机实测放行（2026-12-27），运行 `python3 tools/make_qr.py --submit-url "https://live-album-upload.yiluyouni-album.workers.dev/"` 替换投稿二维码
-- [x] 确认投稿码红色「占位链接」提示消失后，再印刷现场物料
-- [ ] 上传一张测试图并在 `/admin` 审核通过，确认 10 秒内上墙后删除测试图
+- [x] 部署 Cloudflare Workers 上传页并生成正式投稿二维码（2026-12-27）
+- [ ] **现场主通道二选一**：启动局域网直传服务（第十一节）自动刷新投稿码；或用微信群二维码图片直接覆盖 `qr-submit.png`
+- [ ] 上传一张测试图并在审核台通过，确认 10 秒内上墙后删除测试图
 - [ ] 用微信真机测一次大屏 `?screen=1`，并撤销已明文出现的 GitHub 令牌与 Cloudflare API Token
 - [ ] 复制一份离线备份到现场电脑 / U 盘
 
@@ -204,9 +205,56 @@ bash cloudflare/deploy.sh
 
 | 风险 | 说明 | 兜底 |
 |---|---|---|
-| `*.workers.dev` 在微信内被拦或折叠 | 2026-12-27 微信真机已实测 `/api/health` 与上传页放行；若换网络环境后异常，无自有域名无法换自定义域名 | 改用「微信群收图 + `sync.py --ingest`」或「会场局域网直传」 |
+| `*.workers.dev` 在微信内被拦或超时 | **2026-12-27 微信真机实测上传页与审核台持续转圈超时**；无自有域名，无法换自定义域名规避 | 主通道改用第十一节「会场局域网直传」或「微信群收图」，Worker 仅作备用 |
 | 国内访问 `workers.dev` 偏慢 | 现场多人同时传图可能超时 | 上传页已压到 1600px WebP；现场备好热点与摄影组直传通道 |
 | KV 免费额度 1000 写/天 | 每张照片上传+审核约 5 次写入，即约 200 张/天 | 足够单场活动；暂存 7 天自动过期 |
 | GitHub API 5000 次/小时 | 每张约 4 次调用 | 足够单场活动；超限会报错并暂停通过，照片仍留在 KV 待审 |
 
 > **安全提醒**：`ADMIN_PASS` 与 `GITHUB_TOKEN` 存在 Cloudflare Secrets 中，活动结束后建议到 Cloudflare 删除该 Worker 与 KV，并撤销 GitHub 令牌。
+
+---
+
+## 十一、现场投稿主通道（微信打不开 `workers.dev` 时使用）
+
+> 2026-12-27 微信真机实测：`https://live-album-upload.yiluyouni-album.workers.dev/` 与 `/admin` 持续转圈超时。Cloudflare 服务端已复查完好，属于 `workers.dev` 在国内微信生态的链路问题。无自有域名时无法换自定义域名，故现场投稿以本节两条通道为准，Worker 保留不删。
+
+### 通道 A｜局域网直传（推荐，扫码即传、断外网可用）
+
+**现场准备**
+1. 现场电脑（Windows）连上会场 Wi-Fi，或用手机热点让电脑与来宾手机处于同一网络。
+2. 若会场 Wi-Fi 开了「AP 隔离 / 设备隔离」（手机搜得到 Wi-Fi 却连不上电脑），改用自带便携路由器或手机热点。
+3. 电脑打开 `live-album` 目录，在此处打开命令行，运行：
+
+```bash
+python3 tools/upload_server.py --admin-pass "现场审核口令"
+```
+
+> Windows 若 `python3` 不可用改用 `python`；自动探测不到正确 IP 时，先用 `ipconfig` 查无线局域网 IPv4 地址，再加 `--ip 192.168.x.x`。可选 `--upload-pass "来宾口令"` 给来宾上传加门槛、`--auto-push` 让审核台默认勾选同步上线。
+
+**启动后自动完成**：打印来宾上传页与审核台地址，并把 `qr-submit.png`、`qr-submit-card.png`、`config.json` 的 `submitUrl` 与 `data/album-data.js` 全部更新为 `http://<电脑IP>:8080/`。
+
+**现场操作**
+| 角色 | 操作 |
+|---|---|
+| 来宾 | 扫 `qr-submit-card.png` 桌牌，或在相册点「我要投稿」→ 选环节、填昵称/说明、选图或拍照 → 点「上传照片」。若微信内打不开，点右上角「···」→「在浏览器中打开」 |
+| 管理员 | 浏览器打开 `http://<电脑IP>:8080/admin`，输入审核口令 → 看缩略图、改分区/说明 → 勾「通过所选」；勾选「同步上线」则一并 `git push` |
+| 大屏 | 浏览器打开线上相册 `?screen=1`；断外网时本地双击 `index.html` 加 `?screen=1` 或 F11 全屏 |
+
+**同步上线**：审核通过会立即更新本地 `data/album-data.js`（本地相册 10 秒刷新）；要让线上来宾也看到，现场电脑需配置好 git 凭据并勾选「同步上线」，或在项目目录手动运行 `python3 tools/sync.py --push -m "现场照片更新"`。
+
+**红线**：局域网二维码里的 IP 是现场电脑的临时地址，**不要提前印刷**；活动当天启动服务后再打印 `qr-submit-card.png`，或当天现场摆出。
+
+### 通道 B｜微信群收图（零技术风险兜底）
+
+1. 建一个活动投稿群，把群二维码图片直接覆盖 `qr-submit.png`（同时更新 `qr-submit-card.png` 桌牌）。
+2. 来宾扫码入群直接发图；群内天然完成初筛，糊图、错图、无关内容不收。
+3. 工作人员在电脑端微信把通过的照片另存到 `inbox/`，如需指定分区/说明可写 `approved.csv`：
+   ```csv
+   filename,status,section,caption,author
+   IMG_1024.jpg,pass,演讲,王法老师现场,张三
+   ```
+4. 运行 `python3 tools/sync.py --ingest --csv approved.csv --push -m "来宾投稿审核上墙"` 一键上墙。
+
+### 通道 C｜摄影组免审直传
+
+摄影师用 `admin-upload.html`（口令 `2026-2027` + GitHub Token）直传，不依赖现场网络链路，适合关键镜头第一时间上墙。
