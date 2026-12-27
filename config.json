@@ -81,7 +81,8 @@
     "submitQr": "qr-submit.png",
     "screenMode": true,
     "screenIntervalSeconds": 6,
-    "watermark": ""
+    "watermark": "",
+    "albumUrl": "https://yiluyouni-cui.github.io/-live-album/"
   },
   "admin": {
     "passcode": "album2026",
