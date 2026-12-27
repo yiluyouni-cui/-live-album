@@ -2,6 +2,7 @@
 
 > 通用活动模板，换活动只改 `config.json` + 换照片，不动代码。
 > **当前已预填**：「时间的朋友 2027 · 罗振宇跨年演讲河南医药人分会场」（2026.12.31 15:30–00:30，紫荆山路56号华林新时代广场），主题、当天流程、红色 Logo 与海报素材均已配置。
+> **线上地址**：`https://yiluyouni-cui.github.io/-live-album/`（仓库 `yiluyouni-cui/-live-album`，Pages 已开启，分支 `main` / 根目录）；大屏轮播在同地址后加 `?screen=1`。
 > 当前主题 `time-friend`：米白 `#FAF6EE` + 深蓝 `#13294B` / `#0E3B8C` + 暖橙 `#E8622A`，沿用红色原版 Logo。
 
 ---
@@ -64,8 +65,8 @@ python3 tools/sync.py
    ```
    或用 GitHub Desktop / 网页 Upload files 上传整个文件夹。
 3. 仓库 → **Settings → Pages → Build and deployment** → Source 选 `Deploy from a branch`，Branch 选 `main` / `/ (root)` → Save。
-4. 等 1～2 分钟，访问 `https://<owner>.github.io/<repo>/`。
-5. 加 `?screen=1` 直达大屏轮播：`https://<owner>.github.io/<repo>/?screen=1`。
+4. 等 1～2 分钟，访问正式地址（当前为 `https://yiluyouni-cui.github.io/-live-album/`）。
+5. 加 `?screen=1` 直达大屏轮播：`https://yiluyouni-cui.github.io/-live-album/?screen=1`。
 
 > 若后续修改了 `config.json`，可在第 2 步后统一用 `python3 tools/sync.py --push -m "配置更新"` 一步提交推送。
 
@@ -158,9 +159,11 @@ python3 tools/sync.py
 
 ## 九、上线前 TODO
 
-- [ ] 核对已预填的 `config.json`（主题、日程、Logo、时间地点），改管理口令并补 GitHub owner/repo
-- [ ] 运行 `python3 tools/sync.py --clear-samples` 清空 8 张示例照片（示例图上的编号与分区仅为占位）
-- [ ] 建腾讯文档收集表，部署 GitHub Pages 后运行 `python3 tools/make_qr.py --submit-url "..." --album-url "..."`
-- [ ] 确认红色「占位链接」提示已消失，再印刷 `现场入口海报.png` / `qr-album.png` / `qr-submit-card.png`
-- [ ] 推送 GitHub 并开启 Pages，完成微信真机自测
+- [x] 核对已预填的 `config.json`（主题、日程、Logo、时间地点），预填 GitHub owner/repo
+- [x] 推送 GitHub 并开启 Pages（正式地址 `https://yiluyouni-cui.github.io/-live-album/`）
+- [x] 用正式相册地址生成 `qr-album.png` 与 `现场入口海报.png`（相册码占位提示已消失）
+- [ ] 改管理口令，并运行 `python3 tools/sync.py --clear-samples` 清空 8 张示例照片
+- [ ] 建腾讯文档收集表，运行 `python3 tools/make_qr.py --submit-url "收集表链接"`，替换投稿二维码
+- [ ] 确认投稿码红色「占位链接」提示消失后，再印刷现场物料
+- [ ] 用微信真机测一次线上地址与大屏 `?screen=1`，并撤销已明文出现的 GitHub 令牌
 - [ ] 复制一份离线备份到现场电脑 / U 盘
