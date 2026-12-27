@@ -4,4 +4,4 @@ compatibility_date = "2025-01-01"
 
 [[kv_namespaces]]
 binding = "ALBUM_INBOX"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "1f6b6c2aed844fe3b6df35e6e75bfd15"

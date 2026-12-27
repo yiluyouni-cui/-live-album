@@ -191,6 +191,8 @@ bash cloudflare/deploy.sh
 
 脚本自动创建/复用 KV namespace `live-album-inbox`、写入 `wrangler.toml`、部署 Worker、把全部 Secrets 加密存到 Cloudflare。**所有凭据只经环境变量与 stdin 传递，不写入任何文件。**
 
+> 当前部署实况：`live-album-inbox` KV 已创建、Worker `live-album-upload` 已部署、账号子域 `yiluyouni-album.workers.dev` 已启用，上传地址为 `https://live-album-upload.yiluyouni-album.workers.dev/`。若某环境 npm 镜像禁用远程包（wrangler 无法安装），可直接用 Cloudflare REST API 上传 multipart 脚本与 `secret_text` Secrets 完成等价部署。
+
 ### 部署后验证
 
 - 打开 `https://live-album-upload.<子域>.workers.dev/api/health` 应返回 `{"ok":true,...}`。
