@@ -174,12 +174,7 @@ python3 tools/sync.py --ingest --csv approved.csv --push -m "来宾投稿审核�
 
 ### 需要的凭据
 
-1. **Cloudflare API Token**：<https://dash.cloudflare.com/profile/api-tokens> → Create Token → 权限至少包含
-   - `Account → Workers Scripts:Edit`
-   - `Account → Workers KV Storage:Edit`
-   - `Account → Account Settings:Read`
-   - `User → User Details:Read`
-   Resources 选 `All accounts`（或指定账号）。
+1. **Cloudflare API Token**：<https://dash.cloudflare.com/profile/api-tokens> → Create Token → Policies 直接选预置模板 **`Edit Cloudflare Workers`**（13 项权限，已含 `Workers Scripts:Edit`、`Workers KV Storage:Edit`、`Account Settings:Read`、`User Details:Read`）。不要选 `Read all resources` 或 Global API Key；Token expiration 建议 30 天；Client IP filtering 保持 `Allow`（部署服务器 IP 不固定）。
 2. **GitHub Fine-grained Token**：仅授权 `yiluyouni-cui/-live-album`，`Contents: Read and write`。
 3. Cloudflare 首次使用需激活 Workers 免费套餐并创建 `workers.dev` 子域（网页会引导，免费）。
 
