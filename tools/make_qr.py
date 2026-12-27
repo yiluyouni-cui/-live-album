@@ -131,7 +131,7 @@ def entry_poster(cfg, album_url, placeholder, out_path):
 
 def main():
     ap = argparse.ArgumentParser(description="生成直播相册二维码与现场入口海报")
-    ap.add_argument("--submit-url", help="腾讯文档收集表链接")
+    ap.add_argument("--submit-url", help="公网上传页链接（Cloudflare Worker 地址）")
     ap.add_argument("--album-url", help="GitHub Pages 相册线上地址")
     args = ap.parse_args()
 

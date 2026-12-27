@@ -77,7 +77,7 @@
     "showLikes": false,
     "showDownload": false,
     "showSubmit": true,
-    "submitUrl": "",
+    "submitUrl": "https://live-album-upload.yiluyouni-album.workers.dev/",
     "submitQr": "qr-submit.png",
     "screenMode": true,
     "screenIntervalSeconds": 6,

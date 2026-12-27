@@ -163,9 +163,10 @@ python3 tools/sync.py --ingest --csv approved.csv --push -m "来宾投稿审核�
 - [x] 用正式相册地址生成 `qr-album.png` 与 `现场入口海报.png`（相册码占位提示已消失）
 - [x] 运行 `python3 tools/sync.py --clear-samples` 清空 8 张示例照片（2026-12-27 已完成并上线）
 - [x] 改 `config.json` 中的 `admin.passcode` 管理口令，运行 `python3 tools/sync.py` 重建数据包（2026-12-27 已完成并上线）
-- [ ] 部署 Cloudflare Workers 上传页并微信真机实测，运行 `python3 tools/make_qr.py --submit-url "<上传页地址>"` 替换投稿二维码
-- [ ] 确认投稿码红色「占位链接」提示消失后，再印刷现场物料
-- [ ] 用微信真机测一次线上地址、上传页与大屏 `?screen=1`，并撤销已明文出现的 GitHub 令牌
+- [x] 部署 Cloudflare Workers 上传页并微信真机实测放行（2026-12-27），运行 `python3 tools/make_qr.py --submit-url "https://live-album-upload.yiluyouni-album.workers.dev/"` 替换投稿二维码
+- [x] 确认投稿码红色「占位链接」提示消失后，再印刷现场物料
+- [ ] 上传一张测试图并在 `/admin` 审核通过，确认 10 秒内上墙后删除测试图
+- [ ] 用微信真机测一次大屏 `?screen=1`，并撤销已明文出现的 GitHub 令牌与 Cloudflare API Token
 - [ ] 复制一份离线备份到现场电脑 / U 盘
 
 ---
@@ -191,7 +192,7 @@ bash cloudflare/deploy.sh
 
 脚本自动创建/复用 KV namespace `live-album-inbox`、写入 `wrangler.toml`、部署 Worker、把全部 Secrets 加密存到 Cloudflare。**所有凭据只经环境变量与 stdin 传递，不写入任何文件。**
 
-> 当前部署实况：`live-album-inbox` KV 已创建、Worker `live-album-upload` 已部署、账号子域 `yiluyouni-album.workers.dev` 已启用，上传地址为 `https://live-album-upload.yiluyouni-album.workers.dev/`。若某环境 npm 镜像禁用远程包（wrangler 无法安装），可直接用 Cloudflare REST API 上传 multipart 脚本与 `secret_text` Secrets 完成等价部署。
+> 当前部署实况：`live-album-inbox` KV 已创建、Worker `live-album-upload` 已部署、账号子域 `yiluyouni-album.workers.dev` 已启用，上传地址为 `https://live-album-upload.yiluyouni-album.workers.dev/`、审核台为 `https://live-album-upload.yiluyouni-album.workers.dev/admin`（独立 `ADMIN_PASS` 已写入 Secrets，口令仅管理员保存，不落盘）。微信真机已实测 `/api/health` 与上传页均可正常打开。若某环境 npm 镜像禁用远程包（wrangler 无法安装），可直接用 Cloudflare REST API 上传 multipart 脚本与 `secret_text` Secrets 完成等价部署。
 
 ### 部署后验证
 
@@ -203,7 +204,7 @@ bash cloudflare/deploy.sh
 
 | 风险 | 说明 | 兜底 |
 |---|---|---|
-| `*.workers.dev` 在微信内被拦或折叠 | 无自有域名时无法用自定义域名规避 | 改用「微信群收图 + `sync.py --ingest`」或「会场局域网直传」 |
+| `*.workers.dev` 在微信内被拦或折叠 | 2026-12-27 微信真机已实测 `/api/health` 与上传页放行；若换网络环境后异常，无自有域名无法换自定义域名 | 改用「微信群收图 + `sync.py --ingest`」或「会场局域网直传」 |
 | 国内访问 `workers.dev` 偏慢 | 现场多人同时传图可能超时 | 上传页已压到 1600px WebP；现场备好热点与摄影组直传通道 |
 | KV 免费额度 1000 写/天 | 每张照片上传+审核约 5 次写入，即约 200 张/天 | 足够单场活动；暂存 7 天自动过期 |
 | GitHub API 5000 次/小时 | 每张约 4 次调用 | 足够单场活动；超限会报错并暂停通过，照片仍留在 KV 待审 |
