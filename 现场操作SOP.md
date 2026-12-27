@@ -162,7 +162,8 @@ python3 tools/sync.py
 - [x] 核对已预填的 `config.json`（主题、日程、Logo、时间地点），预填 GitHub owner/repo
 - [x] 推送 GitHub 并开启 Pages（正式地址 `https://yiluyouni-cui.github.io/-live-album/`）
 - [x] 用正式相册地址生成 `qr-album.png` 与 `现场入口海报.png`（相册码占位提示已消失）
-- [ ] 改管理口令，并运行 `python3 tools/sync.py --clear-samples` 清空 8 张示例照片
+- [x] 运行 `python3 tools/sync.py --clear-samples` 清空 8 张示例照片（2026-12-27 已完成并上线）
+- [ ] 改 `config.json` 中的 `admin.password` 管理口令，运行 `python3 tools/sync.py` 重建数据包
 - [ ] 建腾讯文档收集表，运行 `python3 tools/make_qr.py --submit-url "收集表链接"`，替换投稿二维码
 - [ ] 确认投稿码红色「占位链接」提示消失后，再印刷现场物料
 - [ ] 用微信真机测一次线上地址与大屏 `?screen=1`，并撤销已明文出现的 GitHub 令牌
