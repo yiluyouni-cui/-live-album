@@ -1,0 +1,166 @@
+# 直播相册 · 现场操作 SOP（v1.0）
+
+> 通用活动模板，换活动只改 `config.json` + 换照片，不动代码。
+> **当前已预填**：「时间的朋友 2027 · 罗振宇跨年演讲河南医药人分会场」（2026.12.31 15:30–00:30，紫荆山路56号华林新时代广场），主题、当天流程、红色 Logo 与海报素材均已配置。
+> 当前主题 `time-friend`：米白 `#FAF6EE` + 深蓝 `#13294B` / `#0E3B8C` + 暖橙 `#E8622A`，沿用红色原版 Logo。
+
+---
+
+## 一、文件结构
+
+| 文件 | 作用 | 谁改 |
+|---|---|---|
+| `index.html` | 展示页（手机瀑布流 / 大屏轮播 / 灯箱 / 分区筛选） | 一般不动 |
+| `admin-upload.html` | 摄影组上传器（免审直传 GitHub / 离线导出） | 浏览器打开 |
+| `config.json` | **活动配置中心**：标题、日期地点、配色、分区、投稿入口、口令 | 每次换活动必改 |
+| `data/photos.json` | 照片清单（人可读，工具写入） | 工具维护 |
+| `data/album-data.js` | **运行时数据包**（自动生成，页面实际读取它） | 由 `tools/sync.py` 生成 |
+| `photos/` | 已上墙照片（WebP，长边 ≤1600px） | 工具维护 |
+| `inbox/` | 来宾投稿审核通过后的待导入照片 | 管理员放入 |
+| `assets/` | 活动 Logo（`logo-red.png`）、海报主视觉（`poster.jpg`） | 换活动时替换 |
+| `tools/sync.py` | 审核合入 + 重建数据包 + 可选自动 push | 命令行运行 |
+| `tools/make_qr.py` | 一键生成投稿码、相册码、现场入口海报 | 命令行运行 |
+| `qr-submit.png` 等 | 二维码卡片与现场入口海报（占位版可预览，填链接后重跑替换） | 由 `make_qr.py` 生成 |
+
+**红线：改完 `config.json` 或 `data/photos.json`，必须运行 `python3 tools/sync.py` 重建 `data/album-data.js`，否则页面看不到变化。**
+
+---
+
+## 二、上线前配置（改 `config.json`）
+
+1. `event`：改 `title`（活动名）、`subtitle`、`date`、`location`、`description`、`tagline`，以及 `logo`（页头与大屏左上角的透明 PNG Logo）和 `cover`（海报主视觉，供现场物料复用）。
+2. `theme.preset`：五套预设任选其一，或直接改 `bg / surface / ink / accent / accent2 / muted / line` 自定义色值。
+   - `time-friend` 米白+深蓝+暖橙（当前活动）
+   - `medical-cream` 米白+黑+医学绿
+   - `midnight` 深墨+薄荷绿
+   - `crimson-gold` 暖白+朱红
+   - `ocean-blue` 浅灰白+海蓝
+3. `sections`：按活动环节改分区名，当前为 `["签到","破冰","演讲","圆桌","晚餐","抽奖","跨年"]`。
+4. `schedule`：当天流程数组，每项含 `time / title / section`；页面展示「当天流程速览」，活动当天会自动高亮当前环节，点击任一行可筛选对应分区照片。用 `features.showSchedule: false` 可关闭。
+5. `features`：
+   - `refreshSeconds: 10`：每 10 秒自动刷新一次（最小 3 秒）
+   - `submitUrl`：填腾讯文档收集表链接；`submitQr`：填二维码图片路径（如 `qr-submit.png`）
+   - `screenIntervalSeconds: 6`：大屏每张停留秒数
+   - `showLikes / showDownload`：按需开启（点赞仅本机记录，不跨设备同步）
+5. `admin`：改 `passcode`（管理口令），填 `owner` / `repo` 方便摄影组上传器预填。
+6. 清空示例：运行 `python3 tools/sync.py --clear-samples` 删除 8 张示例图及其条目。
+
+改完执行：
+```bash
+python3 tools/sync.py
+```
+
+---
+
+## 三、发布到 GitHub Pages
+
+1. 在 GitHub 新建**公开仓库**（如 `live-album`），勾选 Add a README（可选）。
+2. 把本目录全部文件推上去：
+   ```bash
+   cd live-album
+   git init && git add -A && git commit -m "init live album"
+   git remote add origin https://github.com/<owner>/<repo>.git
+   git branch -M main && git push -u origin main
+   ```
+   或用 GitHub Desktop / 网页 Upload files 上传整个文件夹。
+3. 仓库 → **Settings → Pages → Build and deployment** → Source 选 `Deploy from a branch`，Branch 选 `main` / `/ (root)` → Save。
+4. 等 1～2 分钟，访问 `https://<owner>.github.io/<repo>/`。
+5. 加 `?screen=1` 直达大屏轮播：`https://<owner>.github.io/<repo>/?screen=1`。
+
+> 若后续修改了 `config.json`，可在第 2 步后统一用 `python3 tools/sync.py --push -m "配置更新"` 一步提交推送。
+
+---
+
+## 四、来宾投稿入口（腾讯文档收集表）
+
+**为什么用收集表**：微信内原生打开、零后端、不怕外链被拦；未审核照片不进公开仓库。
+
+1. 新建一份腾讯文档「收集表」，字段建议：
+   - 图片（必填，允许多张）
+   - 姓名 / 昵称
+   - 环节分区（下拉：与 `config.json` 的 `sections` 一致）
+   - 一句话说明（选填）
+2. 拿到两个链接后，运行一条命令生成**全部二维码与现场入口海报**：
+   ```bash
+   python3 tools/make_qr.py --submit-url "收集表链接" --album-url "https://<owner>.github.io/live-album/"
+   ```
+   脚本会自动写回 `config.json` 的 `submitUrl / albumUrl / submitQr`，并生成：
+   - `qr-submit.png`：纯投稿二维码（展示页「我要投稿」弹窗自动读取）
+   - `qr-submit-card.png`：带标题的投稿桌牌
+   - `qr-album.png`：带标题的相册入口码
+   - `现场入口海报.png`：在原邀请函下方拼接相册二维码区，可直接用于现场物料
+3. 重新运行 `python3 tools/sync.py --push -m "更新投稿与相册二维码"` 上线。
+4. 现场把展示页二维码与投稿二维码分开摆放：**看相册扫码 → 展示页；投稿扫码 → 收集表**。
+5. 未填链接时脚本会生成带红色「占位链接」标记的预览版，**切勿直接印刷**；填好链接后重跑即覆盖。
+
+---
+
+## 五、现场加图三条通道
+
+### 通道 A｜摄影师直传（免审，即刻上墙）
+
+1. 本地双击打开 `admin-upload.html`，输入 `config.json` 里的管理口令。
+2. 选图（可拖拽多选）→ 选分区、署名、说明前缀，图片自动旋转并压缩为 1600px WebP。
+3. 填 GitHub `owner / repo / branch` 与 **Fine-grained Personal Access Token**（仅授权该仓库 `Contents: Read and write`）。
+4. 点「上传并发布」，页面约 1 分钟内自动刷新可见。
+
+> **离线兜底**：无网络时不填 Token，点「导出本地文件包」，把 WebP 放进 `photos/`、两个 JSON/JS 覆盖 `data/`，再运行 `python3 tools/sync.py`。
+
+### 通道 B｜来宾投稿（需审核）
+
+1. 管理员打开收集表，逐条查看照片，只保留清晰、切题、可公开的。
+2. 把通过的照片下载到 `inbox/`；如需指定分区/说明，准备一份 `approved.csv`：
+   ```csv
+   filename,status,section,caption,author
+   IMG_1024.jpg,pass,互动,现场问答,张三
+   IMG_1025.jpg,pass,合影,大合影,李四
+   ```
+   `status` 为 `pass / 通过 / 1` 才导入；不提供 CSV 则默认导入 `inbox/` 全部图片。
+3. 执行：
+   ```bash
+   python3 tools/sync.py --ingest --csv approved.csv --push -m "来宾投稿审核上墙"
+   ```
+   工具自动去重（按文件内容 SHA-256）、压缩、追加清单、重建数据包并推送。
+
+### 通道 C｜手动改清单
+
+直接编辑 `data/photos.json` 追加条目，然后运行 `python3 tools/sync.py`。字段：`id / file / w / h / section / caption / author / source / time`。
+
+---
+
+## 六、大屏轮播与断网兜底
+
+- **进入大屏**：点页面右上角「▣ 大屏轮播」，或地址后加 `?screen=1`；浏览器按 F11 全屏。
+- **快捷键**：`←` / `→` 切图，`ESC` 退出。
+- **会场断网**：在本地双击 `index.html`（无需服务器、无需联网），按 F11 全屏即可播放；照片与配置都在本地目录里。
+- **备份**：上线前把整个 `live-album` 文件夹复制一份到 U 盘或另一台电脑，作为现场应急副本。
+
+---
+
+## 七、微信真机自测清单（上线前必做）
+
+- [ ] 用**微信内置浏览器**打开线上地址，确认页面不被拦截、图片正常加载
+- [ ] 用手机流量 + 会场 Wi-Fi 各测一次，确认 10 秒轮询能刷出新增照片
+- [ ] 点击「我要投稿」，确认收集表在微信内可正常打开并提交图片
+- [ ] 用大屏浏览器打开 `?screen=1`，确认 16:9 全屏无裁切、轮播正常
+- [ ] 现场告知来宾照片将用于活动相册公开展示（肖像与隐私提示）
+
+---
+
+## 八、风险红线
+
+1. **Token 只留管理员本地**：Fine-grained 最小权限，不要给全仓库或全账号权限，不要发给来宾，不要写进代码或 `config.json`。
+2. **来宾投稿必须审核**：未审核照片不得进入公开仓库；现场屏蔽敏感、糊图、无关内容。
+3. **公开仓库即公开可见**：活动相册内所有照片任何人可访问，涉及肖像须现场提示。
+4. **链接兜底**：GitHub Pages 在微信内可能被折叠或限制，务必提前真机验证；如异常，改用公众号图文跳转或备用短链。
+
+---
+
+## 九、上线前 TODO
+
+- [ ] 核对已预填的 `config.json`（主题、日程、Logo、时间地点），改管理口令并补 GitHub owner/repo
+- [ ] 运行 `python3 tools/sync.py --clear-samples` 清空 8 张示例照片（示例图上的编号与分区仅为占位）
+- [ ] 建腾讯文档收集表，部署 GitHub Pages 后运行 `python3 tools/make_qr.py --submit-url "..." --album-url "..."`
+- [ ] 确认红色「占位链接」提示已消失，再印刷 `现场入口海报.png` / `qr-album.png` / `qr-submit-card.png`
+- [ ] 推送 GitHub 并开启 Pages，完成微信真机自测
+- [ ] 复制一份离线备份到现场电脑 / U 盘

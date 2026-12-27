@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>直播相册 · 摄影组上传器</title>
+<style>
+:root{--bg:#FAF6EE;--surface:#FFFDF9;--ink:#13294B;--accent:#E8622A;--accent2:#0E3B8C;--muted:#6B7280;--line:#E6DFD2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.6}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px 60px}
+header{padding:26px 0 16px;border-bottom:1px solid var(--line);position:relative}
+header::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+h1{margin:0;font-family:"Noto Serif CJK SC",Georgia,serif;font-size:24px}
+.sub{color:var(--muted);font-size:12px;margin:6px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:16px}
+h2{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+h2 .num{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin:10px 0 5px;letter-spacing:.04em}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:.2s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.07);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--muted);cursor:pointer;transition:.2s;background:var(--bg)}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--accent)}
+.drop b{display:block;font-size:14px;color:var(--ink);margin-bottom:4px}
+.previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:14px}
+.pv{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);position:relative}
+.pv img{width:100%;height:110px;object-fit:cover;display:block}
+.pv .info{padding:5px 7px;font-size:10px;color:var(--muted)}
+.pv .del{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:none;cursor:pointer;font-size:12px}
+.log{background:#141816;color:#D9E4DC;border-radius:8px;padding:12px 14px;font-size:11px;line-height:1.8;
+  max-height:220px;overflow:auto;margin-top:12px;font-family:ui-monospace,Menlo,Consolas,monospace;display:none}
+.log.on{display:block}
+.log .err{color:#FF9B9B}
+.log .ok{color:#7EE0B3}
+.tip{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.7}
+.lock{text-align:center;padding:36px 20px}
+.lock input{max-width:260px;margin:12px auto;text-align:center;font-size:15px;letter-spacing:.2em}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:700}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>摄影组上传器 <span class="badge">免审通道</span></h1>
+    <p class="sub" id="evLine">直播相册 · 本地工具，不依赖服务器</p>
+  </header>
+
+  <div class="card lock" id="lockBox">
+    <h2 style="justify-content:center">输入管理口令</h2>
+    <p class="tip">口令见 <code>config.json</code> 中的 <code>admin.passcode</code>。本工具仅在本地浏览器运行，Token 不会写入磁盘。</p>
+    <input type="password" id="pass" placeholder="管理口令" autocomplete="off">
+    <div><button class="btn primary" id="unlock">解锁</button></div>
+  </div>
+
+  <div id="main" class="hidden">
+    <div class="card">
+      <h2><span class="num">1</span>选择并压缩照片</h2>
+      <div class="drop" id="drop">
+        <b>点击选图，或把照片拖到这里</b>
+        支持多选 jpg / png / webp，自动旋转并按长边 1600px 压缩为 WebP
+      </div>
+      <input type="file" id="files" accept="image/*" multiple class="hidden">
+      <div class="grid" style="margin-top:14px">
+        <div><label>分区</label><select id="section"></select></div>
+        <div><label>摄影者 / 署名</label><input id="author" placeholder="摄影组"></div>
+        <div><label>说明前缀（可选）</label><input id="caption" placeholder="留空则用文件名"></div>
+      </div>
+      <div class="previews" id="previews"></div>
+      <div class="row" style="margin-top:14px">
+        <span class="tip" style="margin:0" id="stat">尚未选择照片</span>
+        <button class="btn" id="clear" style="margin-left:auto">清空</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">2</span>上传到 GitHub Pages（免审直发）</h2>
+      <div class="grid">
+        <div><label>仓库所有者 owner</label><input id="owner" placeholder="你的 GitHub 用户名"></div>
+        <div><label>仓库名 repo</label><input id="repo" placeholder="live-album"></div>
+        <div><label>分支 branch</label><input id="branch" value="main"></div>
+      </div>
+      <label>Personal Access Token（仅存内存，关闭页面即失效）</label>
+      <input type="password" id="token" placeholder="ghp_... 或 github_pat_...，需 Contents 读写权限" autocomplete="off">
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="upload" disabled>上传并发布</button>
+        <span class="tip" style="margin:0">上传图片 → 更新 photos.json → 重建 album-data.js</span>
+      </div>
+      <p class="tip">Token 权限：Settings → Developer settings → Personal access tokens → Fine-grained tokens，只勾选目标仓库的 <b>Contents: Read and write</b>，不要给全库权限。</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">3</span>离线兜底：导出到本地</h2>
+      <p class="tip">无网络或不想填 Token 时，点此逐张下载压缩后的 WebP，并下载更新后的 <code>photos.json</code> 与 <code>album-data.js</code>。把图片放进 <code>photos/</code>、JSON 覆盖 <code>data/</code> 后，运行 <code>python3 tools/sync.py</code> 即可。</p>
+      <button class="btn" id="export" disabled>导出本地文件包</button>
+    </div>
+
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script src="data/album-data.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const DATA=window.ALBUM_DATA||{config:{},photos:[]};
+  const cfg=DATA.config||{}, adm=cfg.admin||{}, ev=cfg.event||{};
+  $('evLine').textContent=(ev.title||'活动直播相册')+' · 摄影组免审上传 · 本地工具，不依赖服务器';
+  const sections=(cfg.sections||['全部']).filter(s=>s!=='全部');
+  $('section').innerHTML=(sections.length?sections:['现场']).map(s=>`<option>${s}</option>`).join('');
+  $('author').value='摄影组';
+  $('owner').value=adm.owner||'';
+  $('repo').value=adm.repo||'';
+  $('branch').value=adm.branch||'main';
+
+  let items=[];
+  function log(msg,cls){
+    const box=$('log'); box.classList.add('on');
+    const t=new Date().toTimeString().slice(0,8);
+    const div=document.createElement('div');
+    if(cls) div.className=cls;
+    div.textContent=`[${t}] ${msg}`;
+    box.appendChild(div); box.scrollTop=box.scrollHeight;
+  }
+  function b64(dataUrl){return dataUrl.split(',')[1]||'';}
+  function nowISO(){const d=new Date();const p=n=>String(n).padStart(2,'0');
+    return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}+08:00`;}
+
+  $('unlock').onclick=()=>{
+    if($('pass').value===(adm.passcode||'album2026')){
+      $('lockBox').classList.add('hidden'); $('main').classList.remove('hidden');
+    } else { alert('口令不正确，请查看 config.json 中的 admin.passcode'); }
+  };
+  $('pass').onkeydown=e=>{if(e.key==='Enter')$('unlock').click();};
+
+  async function compress(file){
+    const bitmap=await createImageBitmap(file);
+    let {width:w,height:h}=bitmap;
+    const max=1600, scale=Math.min(1,max/Math.max(w,h));
+    w=Math.round(w*scale); h=Math.round(h*scale);
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    cv.getContext('2d').drawImage(bitmap,0,0,w,h);
+    bitmap.close();
+    return {dataUrl:cv.toDataURL('image/webp',0.82),w,h};
+  }
+
+  async function addFiles(list){
+    for(const f of Array.from(list)){
+      if(!f.type.startsWith('image/')) continue;
+      try{
+        const r=await compress(f);
+        items.push({file:f.name, dataUrl:r.dataUrl, w:r.w, h:r.h});
+      }catch(e){log('压缩失败：'+f.name+' '+e.message,'err');}
+    }
+    render();
+  }
+  $('files').onchange=e=>{addFiles(e.target.files);e.target.value='';};
+  $('drop').onclick=()=>$('files').click();
+  $('drop').addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over');});
+  $('drop').addEventListener('dragleave',()=>$('drop').classList.remove('over'));
+  $('drop').addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');addFiles(e.dataTransfer.files);});
+
+  function render(){
+    $('previews').innerHTML=items.map((it,i)=>`<div class="pv">
+      <img src="${it.dataUrl}" alt="">
+      <button class="del" data-i="${i}" title="移除">✕</button>
+      <div class="info">${it.w}×${it.h} · ${Math.round(b64(it.dataUrl).length*0.75/1024)} KB</div>
+    </div>`).join('');
+    $('previews').querySelectorAll('.del').forEach(b=>b.onclick=()=>{items.splice(+b.dataset.i,1);render();});
+    $('stat').textContent=items.length?`已就绪 ${items.length} 张，总大小约 ${Math.round(items.reduce((s,i)=>s+b64(i.dataUrl).length*0.75/1024,0))} KB`:'尚未选择照片';
+    $('upload').disabled=!items.length; $('export').disabled=!items.length;
+  }
+  $('clear').onclick=()=>{items=[];render();};
+
+  function buildEntries(){
+    const sec=$('section').value, author=$('author').value.trim()||'摄影组';
+    const prefix=$('caption').value.trim();
+    const stamp=new Date().toISOString().replace(/[-:T]/g,'').slice(0,14);
+    const existing=new Set((DATA.photos||[]).map(p=>p.id));
+    return items.map((it,i)=>{
+      let id=`p-${stamp}-${String(i+1).padStart(2,'0')}`;
+      while(existing.has(id)) id+='x';
+      existing.add(id);
+      return {
+        id, file:`photos/${id}.webp`, w:it.w, h:it.h,
+        section:sec, caption:prefix||it.file.replace(/\.[^.]+$/,''),
+        author, source:'photographer', time:nowISO()
+      };
+    });
+  }
+  function mergedPhotos(entries){
+    return (DATA.photos||[]).concat(entries);
+  }
+  function bundleText(photos){
+    return '/* 自动生成，请勿手改；修改 config.json 或 data/photos.json 后运行 tools/sync.py */\nwindow.ALBUM_DATA = '
+      +JSON.stringify({config:cfg,photos},null,0)+';\n';
+  }
+  function photosJsonText(photos){
+    return JSON.stringify({updatedAt:nowISO(),photos},null,2)+'\n';
+  }
+  function download(name,content,mime){
+    const a=document.createElement('a');
+    a.href=content.startsWith('data:')?content:URL.createObjectURL(new Blob([content],{type:mime||'text/plain;charset=utf-8'}));
+    a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>{try{URL.revokeObjectURL(a.href);}catch(e){}},5000);
+  }
+
+  $('export').onclick=()=>{
+    const entries=buildEntries(), photos=mergedPhotos(entries);
+    log('开始本地导出 '+entries.length+' 张…');
+    entries.forEach((e,i)=>{
+      const it=items[i];
+      setTimeout(()=>download(e.id+'.webp',it.dataUrl),i*180);
+    });
+    setTimeout(()=>download('photos.json',photosJsonText(photos),'application/json'),entries.length*180+250);
+    setTimeout(()=>download('album-data.js',bundleText(photos),'application/javascript'),entries.length*180+500);
+    log('导出完成：图片放入 photos/（改名为 id.webp），JSON 覆盖 data/ 后运行 python3 tools/sync.py','ok');
+  };
+
+  const API='https://api.github.com';
+  async function gh(method,path,token,body){
+    const r=await fetch(API+path,{
+      method,headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+      body:body?JSON.stringify(body):undefined
+    });
+    if(!r.ok){
+      let msg=await r.text();
+      try{msg=JSON.parse(msg).message||msg;}catch(e){}
+      throw new Error(`${r.status} ${msg}`);
+    }
+    return r.json();
+  }
+  function utf8ToB64(str){
+    const bytes=new TextEncoder().encode(str);
+    let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b));
+    return btoa(bin);
+  }
+  function b64ToUtf8(b64){
+    const bin=atob(b64.replace(/\s/g,''));
+    const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+  async function getFile(path,token,branch){
+    try{return await gh('GET',`/repos/${$('owner').value.trim()}/${$('repo').value.trim()}/contents/${path}?ref=${encodeURIComponent(branch)}`,token);}
+    catch(e){if(String(e.message).startsWith('404'))return null;throw e;}
+  }
+  async function putFile(path,token,branch,contentB64,sha,message){
+    const body={message,content:contentB64,branch};
+    if(sha) body.sha=sha;
+    return gh('PUT',`/repos/${$('owner').value.trim()}/${$('repo').value.trim()}/contents/${path}`,token,body);
+  }
+
+  $('upload').onclick=async()=>{
+    const owner=$('owner').value.trim(), repo=$('repo').value.trim(), branch=$('branch').value.trim(), token=$('token').value.trim();
+    if(!owner||!repo||!token){alert('请填写 owner、repo 和 Token');return;}
+    $('upload').disabled=true;
+    const entries=buildEntries();
+    try{
+      const pj=await getFile('data/photos.json',token,branch);
+      let remote=[];
+      if(pj){const txt=b64ToUtf8(pj.content);remote=JSON.parse(txt).photos||[];}
+      const all=remote.concat(entries);
+      log(`仓库现有 ${remote.length} 张，本次新增 ${entries.length} 张`);
+      for(let i=0;i<entries.length;i++){
+        const e=entries[i], data=b64(items[i].dataUrl);
+        await putFile(e.file,token,branch,data,null,`上传照片 ${e.id}`);
+        log(`已上传图片 ${e.file} (${i+1}/${entries.length})`);
+      }
+      const pjContent=utf8ToB64(photosJsonText(all));
+      await putFile('data/photos.json',token,branch,pjContent,pj&&pj.sha,`更新照片清单 +${entries.length}张`);
+      const bundleObj=await getFile('data/album-data.js',token,branch);
+      const bundleContent=utf8ToB64(bundleText(all));
+      await putFile('data/album-data.js',token,branch,bundleContent,bundleObj&&bundleObj.sha,'重建运行时数据包');
+      log('全部完成，约 1 分钟内页面自动刷新可见','ok');
+      items=[];render();
+    }catch(e){log('上传失败：'+e.message,'err');alert('上传失败：'+e.message);}
+    finally{$('upload').disabled=!items.length;}
+  };
+})();
+</script>
+</body>
+</html>

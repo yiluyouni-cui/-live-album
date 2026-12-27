@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F4EC">
+<title>活动直播相册</title>
+<style>
+:root{
+  --bg:#FAF6EE; --surface:#FFFDF9; --ink:#13294B; --accent:#E8622A;
+  --accent2:#0E3B8C; --muted:#6B7280; --line:#E6DFD2;
+  --radius:10px; --shadow:0 6px 24px rgba(19,41,75,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+body{min-height:100vh;transition:background .3s,color .3s}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+img{display:block;max-width:100%}
+
+/* 顶部 */
+.wrap{max-width:1440px;margin:0 auto;padding:0 18px 60px}
+header{padding:22px 0 18px;border-bottom:1px solid var(--line);position:relative}
+header::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;
+  background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.head-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.brand-logo{height:clamp(42px,6vw,64px);width:auto;object-fit:contain;display:block}
+.eyebrow{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.14em;
+  font-weight:700;color:var(--accent2);text-transform:uppercase;margin-bottom:10px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+h1{margin:0;font-family:"Noto Serif CJK SC","Songti SC",Georgia,serif;
+  font-size:clamp(26px,4.2vw,44px);font-weight:700;letter-spacing:.02em;line-height:1.2}
+.sub{margin:8px 0 0;font-size:13px;color:var(--muted);letter-spacing:.03em}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:12px;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:600}
+.head-actions{display:flex;gap:9px;flex-wrap:wrap}
+.btn{padding:9px 15px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);font-size:12px;font-weight:600;display:inline-flex;
+  align-items:center;gap:6px;transition:.2s}
+.btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.07);color:#fff}
+.status-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 0;margin-top:4px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.status-bar .count{font-weight:700;color:var(--accent2)}
+
+/* 当天日程 */
+.schedule{background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  margin-top:16px;overflow:hidden}
+.sch-head{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;border-bottom:1px solid var(--line)}
+.sch-title{font-family:"Noto Serif CJK SC",Georgia,serif;font-size:15px;font-weight:700;color:var(--ink)}
+.sch-sub{font-size:11px;color:var(--muted);margin-left:10px}
+.sch-toggle{font-size:11px;font-weight:600;color:var(--accent2);padding:4px 10px;
+  border-radius:999px;background:var(--bg)}
+.sch-list{display:grid;grid-template-columns:1fr}
+@media(min-width:760px){.sch-list{grid-template-columns:repeat(2,1fr)}}
+.sch-row{display:flex;align-items:flex-start;gap:12px;padding:10px 16px;
+  border-bottom:1px solid var(--line);cursor:pointer;transition:.15s}
+.sch-row:hover{background:var(--bg)}
+.sch-row.now{background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
+.sch-time{flex:0 0 96px;font-size:12px;font-weight:700;color:var(--accent2);font-variant-numeric:tabular-nums}
+.sch-name{flex:1;font-size:12px;line-height:1.5;color:var(--ink)}
+.sch-tag{flex:0 0 auto;font-size:10px;padding:2px 8px;border-radius:999px;
+  border:1px solid var(--line);color:var(--muted)}
+.sch-row.now .sch-tag{background:var(--accent);border-color:var(--accent);color:#fff}
+@media(max-width:520px){.sch-row{flex-wrap:wrap;gap:4px 10px}.sch-time{flex:0 0 88px}.sch-name{flex:1 1 calc(100% - 100px)}.sch-tag{margin-left:auto}}
+
+/* 筛选栏 */
+.tabs{position:sticky;top:0;z-index:20;background:var(--bg);
+  padding:10px 0 12px;border-bottom:1px solid var(--line);
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:7px 16px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);font-size:12px;color:var(--muted);font-weight:600;transition:.2s}
+.tab:hover{border-color:var(--accent);color:var(--accent)}
+.tab.active{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.tab .n{opacity:.7;margin-left:4px;font-size:10px}
+
+/* 瀑布流 */
+.gallery{columns:2;column-gap:12px;margin-top:18px}
+@media(min-width:640px){.gallery{columns:3;column-gap:16px}}
+@media(min-width:1100px){.gallery{columns:4;column-gap:18px}}
+.card{break-inside:avoid;margin:0 0 12px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+  cursor:zoom-in;transition:transform .22s,box-shadow .22s;animation:rise .32s ease-out}
+@media(min-width:640px){.card{margin-bottom:16px}}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(26,26,26,.12)}
+@keyframes rise{from{opacity:.55;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.thumb{position:relative;width:100%;background:var(--line);overflow:hidden}
+.thumb img{width:100%;height:auto;display:block}
+.badge{position:absolute;top:9px;left:9px;background:var(--accent2);color:#fff;
+  font-size:10px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:999px}
+.badge.guest{background:var(--ink)}
+.cap{padding:9px 11px 10px}
+.cap .t{font-size:12px;font-weight:600;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap .s{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:10px;color:var(--muted)}
+.like{display:inline-flex;align-items:center;gap:3px;color:var(--muted)}
+.like.on{color:var(--accent);font-weight:700}
+.empty{text-align:center;padding:80px 20px;color:var(--muted);font-size:13px}
+
+/* Toast */
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-24px);z-index:80;
+  background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;
+  font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* 弹窗 */
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(16,18,17,.9);
+  display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(6px)}
+.overlay.open{display:flex}
+.lightbox{position:relative;max-width:min(1100px,96vw);max-height:92vh;display:flex;
+  flex-direction:column;align-items:center;gap:12px}
+.lightbox img{max-width:100%;max-height:76vh;object-fit:contain;border-radius:6px;
+  box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.lb-info{color:#F2EFE7;text-align:center;font-size:12px;line-height:1.7}
+.lb-info b{font-size:14px;display:block;margin-bottom:2px}
+.lb-info span{opacity:.7}
+.lb-close,.lb-nav{position:absolute;color:#fff;background:rgba(255,255,255,.12);
+  border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.lb-close{top:4px;right:4px}.lb-nav{top:50%;transform:translateY(-50%)}
+.lb-nav.prev{left:4px}.lb-nav.next{right:4px}
+.lb-close:hover,.lb-nav:hover{background:rgba(255,255,255,.25)}
+
+/* 投稿弹窗 */
+.modal{background:var(--surface);color:var(--ink);border-radius:14px;padding:26px;
+  max-width:420px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.25);position:relative}
+.modal h2{margin:0 0 6px;font-family:"Noto Serif CJK SC",Georgia,serif;font-size:20px}
+.modal p{margin:0 0 16px;font-size:12px;color:var(--muted);line-height:1.7}
+.qr-box{background:var(--bg);border:1px dashed var(--line);border-radius:10px;
+  padding:18px;text-align:center;margin-bottom:14px}
+.qr-box img{width:180px;height:180px;object-fit:contain;margin:0 auto}
+.qr-ph{width:180px;height:180px;margin:0 auto;border:1px solid var(--line);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;line-height:1.6}
+.modal .close{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;
+  background:var(--bg);font-size:16px;color:var(--muted)}
+
+/* 大屏轮播 */
+.screen{position:fixed;inset:0;z-index:100;background:#101412;display:none;overflow:hidden}
+.screen.on{display:block}
+.screen .s-bg{position:absolute;inset:-30px;background-size:cover;background-position:center;
+  filter:blur(36px) brightness(.35);opacity:.8;transition:background-image .6s}
+.screen .s-stage{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:4vh 6vw 10vh}
+.screen .s-img{max-width:100%;max-height:76vh;object-fit:contain;border-radius:6px;
+  box-shadow:0 24px 80px rgba(0,0,0,.5);animation:fadein .7s both}
+@keyframes fadein{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+.screen .s-top{position:absolute;top:3.2vh;left:5vw;right:5vw;display:flex;
+  justify-content:space-between;align-items:center;color:#F5F2EA}
+.screen .s-logo{height:clamp(30px,3.6vw,46px);width:auto;object-fit:contain;display:block;margin-bottom:6px}
+.screen .s-title{font-family:"Noto Serif CJK SC",Georgia,serif;font-size:clamp(16px,2vw,26px);font-weight:700}
+.screen .s-tag{font-size:11px;letter-spacing:.18em;opacity:.6}
+.screen .s-bottom{position:absolute;bottom:3.6vh;left:5vw;right:5vw;display:flex;
+  justify-content:space-between;align-items:flex-end;color:#F5F2EA;font-size:13px}
+.screen .s-cap{font-size:clamp(13px,1.4vw,18px);font-weight:600}
+.screen .s-sub{opacity:.6;font-size:11px;margin-top:4px}
+.screen .s-progress{position:absolute;bottom:0;left:0;height:3px;background:var(--accent);width:0}
+.screen .s-exit{position:absolute;top:3vh;right:4vw;z-index:2;padding:7px 13px;border-radius:999px;
+  background:rgba(255,255,255,.14);color:#fff;font-size:11px}
+.screen .s-count{font-size:12px;opacity:.65}
+footer{text-align:center;padding:26px 0;font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="head-top">
+      <img class="brand-logo" id="logoImg" alt="活动 Logo">
+      <div class="head-actions">
+        <button class="btn primary" id="btnSubmit" style="display:none">＋ 我要投稿</button>
+        <button class="btn" id="btnScreen" style="display:none">▣ 大屏轮播</button>
+      </div>
+    </div>
+    <div class="eyebrow"><span class="live-dot"></span><span id="subtitle">LIVE PHOTO ALBUM</span></div>
+    <div class="head-row">
+      <div>
+        <h1 id="title">活动直播相册</h1>
+        <p class="sub" id="description">扫码投稿 · 实时上墙 · 一起记录此刻</p>
+        <div class="meta">
+          <span>时间 <b id="date">—</b></span>
+          <span>地点 <b id="location">—</b></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span>共 <span class="count" id="count">0</span> 张照片 · <span id="updated">—</span></span>
+    <span id="liveState">实时更新中</span>
+  </div>
+
+  <section class="schedule" id="schedule">
+    <div class="sch-head">
+      <div><span class="sch-title">当天流程速览</span><span class="sch-sub" id="schSub"></span></div>
+      <button class="sch-toggle" id="schToggle">收起 ▲</button>
+    </div>
+    <div class="sch-list" id="schList"></div>
+  </section>
+
+  <nav class="tabs" id="tabs"></nav>
+  <main class="gallery" id="gallery"></main>
+  <footer id="footer">活动直播相册 · 通用模板</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 灯箱 -->
+<div class="overlay" id="lightbox">
+  <div class="lightbox">
+    <button class="lb-close" id="lbClose" aria-label="关闭">✕</button>
+    <button class="lb-nav prev" id="lbPrev" aria-label="上一张">‹</button>
+    <img id="lbImg" alt="">
+    <button class="lb-nav next" id="lbNext" aria-label="下一张">›</button>
+    <div class="lb-info" id="lbInfo"></div>
+  </div>
+</div>
+
+<!-- 投稿弹窗 -->
+<div class="overlay" id="submitModal">
+  <div class="modal">
+    <button class="close" id="modalClose" aria-label="关闭">✕</button>
+    <h2>上传你的照片</h2>
+    <p>扫码或打开投稿入口，选择现场照片提交。<br>经工作人员审核通过后，将自动出现在本相册中。</p>
+    <div class="qr-box" id="qrBox"></div>
+    <button class="btn primary" id="openSubmit" style="width:100%;justify-content:center">打开投稿入口</button>
+  </div>
+</div>
+
+<!-- 大屏模式 -->
+<div class="screen" id="screen">
+  <div class="s-bg" id="sBg"></div>
+  <div class="s-top">
+    <div><img class="s-logo" id="sLogo" alt=""><div class="s-title" id="sTitle"></div><div class="s-tag" id="sSub"></div></div>
+    <button class="s-exit" id="sExit">退出大屏 ESC</button>
+  </div>
+  <div class="s-stage"><img class="s-img" id="sImg" alt=""></div>
+  <div class="s-bottom">
+    <div><div class="s-cap" id="sCap"></div><div class="s-sub" id="sSubLine"></div></div>
+    <div class="s-count" id="sCount"></div>
+  </div>
+  <div class="s-progress" id="sProgress"></div>
+</div>
+
+<script src="data/album-data.js"></script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const PRESETS = {
+    'time-friend':   {bg:'#FAF6EE',surface:'#FFFDF9',ink:'#13294B',accent:'#E8622A',accent2:'#0E3B8C',muted:'#6B7280',line:'#E6DFD2'},
+    'medical-cream': {bg:'#F7F4EC',surface:'#FFFDF8',ink:'#1A1A1A',accent:'#2E7D5B',accent2:'#1F5C45',muted:'#6B726E',line:'#DDD8CB'},
+    'midnight':      {bg:'#141816',surface:'#1E2421',ink:'#F5F3EC',accent:'#6FD3A8',accent2:'#9BE3C5',muted:'#98A69E',line:'#333C37'},
+    'crimson-gold':  {bg:'#FAF6F0',surface:'#FFFDF9',ink:'#1F1A17',accent:'#B3292A',accent2:'#7C1D1E',muted:'#776C63',line:'#E4DAD0'},
+    'ocean-blue':    {bg:'#F4F7FA',surface:'#FFFFFF',ink:'#152232',accent:'#1E6FA8',accent2:'#123F63',muted:'#64748B',line:'#DCE4EC'}
+  };
+  const qs = new URLSearchParams(location.search);
+  let DATA = window.ALBUM_DATA || {config:{}, photos:[]};
+  let cfg = {}, photos = [], section = '全部', lbList = [], lbIdx = 0;
+  let seenIds = null, screenOn = false, screenTimer = null, screenIdx = 0, screenList = [];
+  let pollTimer = null;
+
+  function applyTheme(){
+    const t = Object.assign({}, PRESETS[(DATA.config && DATA.config.theme && DATA.config.theme.preset) || 'medical-cream'], DATA.config && DATA.config.theme || {});
+    const r = document.documentElement.style;
+    Object.keys(t).forEach(k=>{ if(['bg','surface','ink','accent','accent2','muted','line'].includes(k)) r.setProperty('--'+k, t[k]); });
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', t.bg);
+  }
+
+  function toast(msg){
+    const el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(()=>el.classList.remove('show'), 2600);
+  }
+
+  function fmtTime(s){
+    if(!s) return '—';
+    const d = new Date(s); if(isNaN(d)) return s;
+    return `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+
+  function renderHead(){
+    cfg = DATA.config || {};
+    const ev = cfg.event || {}, f = cfg.features || {};
+    document.title = ev.title || '活动直播相册';
+    $('title').textContent = ev.title || '活动直播相册';
+    $('subtitle').textContent = ev.subtitle || 'LIVE PHOTO ALBUM';
+    $('description').textContent = ev.description || '';
+    $('date').textContent = ev.date || '—';
+    $('location').textContent = ev.location || '—';
+    $('footer').textContent = ev.tagline || ((ev.title || '活动直播相册') + ' · 直播相册');
+    const logo = ev.logo || '';
+    $('logoImg').style.display = logo ? '' : 'none';
+    $('sLogo').style.display = logo ? '' : 'none';
+    if(logo){ $('logoImg').src = logo; $('sLogo').src = logo; }
+    $('btnSubmit').style.display = f.showSubmit !== false ? '' : 'none';
+    $('btnScreen').style.display = f.screenMode !== false ? '' : 'none';
+    if(f.showSubmit !== false){
+      const qr = $('qrBox');
+      if(f.submitQr) qr.innerHTML = '<img src="'+f.submitQr+'" alt="投稿二维码">';
+      else qr.innerHTML = '<div class="qr-ph">投稿二维码待配置<br>见现场操作 SOP</div>';
+      $('openSubmit').style.display = f.submitUrl ? '' : 'none';
+    }
+    applyTheme();
+  }
+
+  function renderSchedule(){
+    cfg = DATA.config || {};
+    const f = cfg.features || {}, list = cfg.schedule || [];
+    const box = $('schedule');
+    if(f.showSchedule === false || !list.length){ box.style.display='none'; return; }
+    box.style.display='';
+    $('schSub').textContent = '共 ' + list.length + ' 个环节 · 点击可筛选对应照片';
+    const now = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    const dayKey = `${now.getFullYear()}.${pad(now.getMonth()+1)}.${pad(now.getDate())}`;
+    const isEventDay = String(cfg.event && cfg.event.date || '').includes(dayKey);
+    const mins = now.getHours()*60 + now.getMinutes();
+    $('schList').innerHTML = list.map(s=>{
+      const m = /^(\d{1,2}):(\d{2})\s*[–\-~]\s*(\d{1,2}):(\d{2})/.exec(s.time||'');
+      let active = false;
+      if(m && isEventDay){
+        const st = +m[1]*60 + +m[2], en = +m[3]*60 + +m[4];
+        const enAdj = en < st ? en + 1440 : en;
+        const cur = mins < 300 && st >= 1200 ? mins + 1440 : mins;
+        active = cur >= st && cur <= enAdj;
+      }
+      return `<div class="sch-row ${active?'now':''}" data-sec="${s.section||''}">
+        <div class="sch-time">${s.time||''}</div>
+        <div class="sch-name">${s.title||''}${active?' <b style="color:var(--accent)">· 进行中</b>':''}</div>
+        <div class="sch-tag">${s.section||'现场'}</div>
+      </div>`;
+    }).join('');
+    $('schList').querySelectorAll('.sch-row').forEach(r=>r.onclick=()=>{
+      const sec = r.dataset.sec;
+      if(sec && (cfg.sections||[]).includes(sec)){ section = sec; renderTabs(); renderGallery(); }
+    });
+  }
+  $('schToggle').onclick = ()=>{
+    const l = $('schList'), closed = l.style.display === 'none';
+    l.style.display = closed ? '' : 'none';
+    $('schToggle').textContent = closed ? '收起 ▲' : '展开 ▼';
+  };
+
+  function renderTabs(){
+    const secs = (DATA.config && DATA.config.sections) || ['全部'];
+    const list = ['全部'].concat(secs.filter(s=>s!=='全部'));
+    $('tabs').innerHTML = list.map(s=>{
+      const n = s==='全部' ? photos.length : photos.filter(p=>p.section===s).length;
+      return `<button class="tab ${s===section?'active':''}" data-s="${s}">${s}<span class="n">${n}</span></button>`;
+    }).join('');
+    $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{section=b.dataset.s;renderTabs();renderGallery();});
+  }
+
+  function liked(id){
+    try{return (JSON.parse(localStorage.getItem('album_likes')||'[]')).includes(id);}catch(e){return false;}
+  }
+  function toggleLike(id){
+    let arr=[]; try{arr=JSON.parse(localStorage.getItem('album_likes')||'[]');}catch(e){}
+    arr = arr.includes(id) ? arr.filter(x=>x!==id) : arr.concat(id);
+    try{localStorage.setItem('album_likes', JSON.stringify(arr));}catch(e){}
+  }
+
+  function cardHTML(p){
+    const f = (DATA.config && DATA.config.features) || {};
+    const ratio = (p.w && p.h) ? `aspect-ratio:${p.w}/${p.h}` : '';
+    const isNew = seenIds && !seenIds.has(p.id);
+    let likeHtml = '';
+    if(f.showLikes){
+      const on = liked(p.id);
+      likeHtml = `<button class="like ${on?'on':''}" data-like="${p.id}">♥ ${on?'已赞':'赞'}</button>`;
+    }
+    return `<article class="card" data-id="${p.id}">
+      <div class="thumb" style="${ratio}">
+        <img src="${p.file}" alt="${(p.caption||'').replace(/"/g,'&quot;')}" loading="lazy">
+        ${isNew?'<span class="badge">NEW</span>':''}
+        ${p.source==='guest'?'<span class="badge guest" style="left:auto;right:9px">投稿</span>':''}
+      </div>
+      <div class="cap">
+        <div class="t">${p.caption || '现场照片'}</div>
+        <div class="s"><span>${p.section||'现场'} · ${p.author||'—'}</span>${likeHtml}</div>
+      </div>
+    </article>`;
+  }
+
+  function renderGallery(){
+    const list = section==='全部' ? photos : photos.filter(p=>p.section===section);
+    const g = $('gallery');
+    if(!list.length){ g.innerHTML = '<div class="empty">当前分类暂无照片</div>'; return; }
+    g.innerHTML = list.map(cardHTML).join('');
+    g.querySelectorAll('.card').forEach(c=>c.onclick=e=>{
+      if(e.target.closest('[data-like]')){
+        e.stopPropagation(); toggleLike(c.dataset.id); renderGallery(); return;
+      }
+      lbList = list; lbIdx = list.findIndex(p=>p.id===c.dataset.id); openLB();
+    });
+  }
+
+  function applyData(d, first){
+    if(!d || !Array.isArray(d.photos)) return;
+    const prev = new Set(photos.map(p=>p.id));
+    DATA = d; photos = d.photos.slice().sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
+    renderHead();
+    $('count').textContent = photos.length;
+    $('updated').textContent = '更新于 ' + fmtTime(d.updatedAt);
+    if(!first){
+      const added = photos.filter(p=>!prev.has(p.id)).length;
+      if(added>0){ toast('新增 '+added+' 张照片'); if(screenOn) startScreen(); }
+    }
+    seenIds = first ? new Set(photos.map(p=>p.id)) : prev;
+    renderSchedule(); renderTabs(); renderGallery();
+  }
+
+  function reload(){
+    const s = document.createElement('script');
+    s.src = 'data/album-data.js?t=' + Date.now();
+    s.onload = ()=>{ applyData(window.ALBUM_DATA, false); s.remove(); $('liveState').textContent='实时更新中'; };
+    s.onerror = ()=>{ s.remove(); $('liveState').textContent='刷新暂不可用'; };
+    document.head.appendChild(s);
+  }
+
+  /* 灯箱 */
+  function openLB(){ $('lightbox').classList.add('open'); showLB(); }
+  function closeLB(){ $('lightbox').classList.remove('open'); }
+  function showLB(){
+    const p = lbList[lbIdx]; if(!p) return;
+    $('lbImg').src = p.file;
+    $('lbInfo').innerHTML = `<b>${p.caption||'现场照片'}</b><span>${p.section||'现场'} · ${p.author||'—'} · ${fmtTime(p.time)} · ${lbIdx+1}/${lbList.length}</span>`;
+  }
+  $('lbClose').onclick = closeLB;
+  $('lbPrev').onclick = ()=>{ lbIdx=(lbIdx-1+lbList.length)%lbList.length; showLB(); };
+  $('lbNext').onclick = ()=>{ lbIdx=(lbIdx+1)%lbList.length; showLB(); };
+  $('lightbox').onclick = e=>{ if(e.target===$('lightbox')) closeLB(); };
+  let tx=0;
+  $('lightbox').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+  $('lightbox').addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-tx;
+    if(Math.abs(dx)>50){ dx>0?$('lbPrev').click():$('lbNext').click(); }
+  },{passive:true});
+
+  /* 投稿弹窗 */
+  $('btnSubmit').onclick = ()=>$('submitModal').classList.add('open');
+  $('modalClose').onclick = ()=>$('submitModal').classList.remove('open');
+  $('submitModal').onclick = e=>{ if(e.target===$('submitModal')) $('submitModal').classList.remove('open'); };
+  $('openSubmit').onclick = ()=>{ const u=(DATA.config.features||{}).submitUrl; if(u) window.open(u,'_blank'); };
+
+  /* 大屏轮播 */
+  const sec = ()=> (DATA.config.features||{}).screenIntervalSeconds || 6;
+  function showScreen(){
+    const p = screenList[screenIdx % screenList.length]; if(!p) return;
+    const im = $('sImg'); im.style.animation='none'; void im.offsetWidth; im.style.animation='';
+    im.src = p.file; $('sBg').style.backgroundImage = `url("${p.file}")`;
+    $('sCap').textContent = p.caption || '现场照片';
+    $('sSubLine').textContent = `${p.section||'现场'} · ${p.author||'—'} · ${fmtTime(p.time)}`;
+    $('sCount').textContent = `${screenIdx+1} / ${screenList.length}`;
+    const pr = $('sProgress'); pr.style.transition='none'; pr.style.width='0%';
+    void pr.offsetWidth; pr.style.transition='width '+sec()+'s linear'; pr.style.width='100%';
+    clearTimeout(screenTimer);
+    screenTimer = setTimeout(()=>{ screenIdx=(screenIdx+1)%screenList.length; showScreen(); }, sec()*1000);
+  }
+  function startScreen(){
+    screenList = section==='全部' ? photos : photos.filter(p=>p.section===section);
+    if(!screenList.length) return;
+    screenIdx = 0; showScreen();
+  }
+  function enterScreen(){
+    screenOn = true; $('screen').classList.add('on');
+    const ev = DATA.config.event || {};
+    $('sTitle').textContent = ev.title||'活动直播相册';
+    $('sSub').textContent = ev.subtitle||'LIVE PHOTO ALBUM';
+    startScreen();
+  }
+  function exitScreen(){ screenOn=false; clearTimeout(screenTimer); $('screen').classList.remove('on'); }
+  $('btnScreen').onclick = enterScreen;
+  $('sExit').onclick = exitScreen;
+
+  document.addEventListener('keydown',e=>{
+    if($('lightbox').classList.contains('open')){
+      if(e.key==='Escape') closeLB();
+      if(e.key==='ArrowLeft') $('lbPrev').click();
+      if(e.key==='ArrowRight') $('lbNext').click();
+    } else if(screenOn){
+      if(e.key==='Escape') exitScreen();
+      if(e.key==='ArrowRight'){ screenIdx=(screenIdx+1)%screenList.length; showScreen(); }
+      if(e.key==='ArrowLeft'){ screenIdx=(screenIdx-1+screenList.length)%screenList.length; showScreen(); }
+    }
+  });
+
+  /* 轮询与主题参数 */
+  const themeQ = qs.get('theme');
+  if(themeQ && PRESETS[themeQ]) DATA.config.theme = Object.assign({}, DATA.config.theme, {preset:themeQ});
+  applyData(DATA, true);
+  if(qs.get('screen')==='1') enterScreen();
+  const interval = Math.max(3, (DATA.config.features||{}).refreshSeconds || 10) * 1000;
+  pollTimer = setInterval(()=>{ if(!document.hidden && !screenOn) reload(); }, interval);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden && !screenOn) reload(); });
+})();
+</script>
+</body>
+</html>
